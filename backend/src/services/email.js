@@ -36,7 +36,7 @@ async function deliver(to, subject, html, text) {
     );
   }
   if (!to) {
-    throw new HttpError(400, 'No reminder email address. Set one on the Settings page (or EMAIL_TO in backend/.env).');
+    throw new HttpError(400, 'No reminder email address. Set one on the Settings page.');
   }
   try {
     const info = await mailer.sendMail({ from: config.smtp.from, to, subject, html, text });
@@ -49,45 +49,76 @@ async function deliver(to, subject, html, text) {
 }
 
 // ── Tiny template helpers ──────────────────────────────────────────────────
+//
+// The emails are dark from the start, in the app's own colours, and every text
+// colour is chosen to read clearly on its background. A light design gets
+// partly recoloured by mail apps in dark mode — backgrounds turn dark while
+// dark text stays dark — which made it unreadable.
 
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const C = {
+  page: '#0f172a',
+  card: '#1e293b',
+  line: '#334155',
+  tile: '#0f172a',
+  text: '#f8fafc',
+  body: '#e2e8f0',
+  muted: '#94a3b8',
+  accent: '#22d3ee',
+  onAccent: '#082f49',
+};
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const page = (body) => `<!doctype html>
 <html lang="en">
-<body style="margin:0;padding:0;background-color:#0f172a">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
+  <title>OpsTrail</title>
+</head>
+<body style="margin:0;padding:0;background-color:${C.page}">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
     <tr>
-      <td align="center" style="background-color:#0f172a;padding:32px 12px">
-        <p style="${FONT};color:#94a3b8;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px">DevOps Progress Tracker</p>
+      <td align="center" style="background-color:${C.page};padding:32px 12px">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px">
           <tr>
-            <td style="${FONT};font-size:15px;line-height:1.6;color:#0f172a;background-color:#ffffff;border-radius:12px;padding:32px">${body}</td>
+            <td style="${FONT};font-size:16px;line-height:1.6;color:${C.body};background-color:${C.card};border:1px solid ${C.line};border-radius:14px;padding:32px 24px">
+              <p style="margin:0 0 24px;font-size:18px;font-weight:700;line-height:1.2;color:${C.text}">Ops<span style="color:${C.accent}">Trail</span></p>
+              ${body}
+            </td>
           </tr>
         </table>
-        <p style="${FONT};color:#64748b;font-size:12px;margin:16px 0 0">You can change or turn off these emails on the tracker's Settings page.</p>
+        <p style="${FONT};color:${C.muted};font-size:12px;line-height:1.6;margin:16px 0 0">You can change or turn off these emails on the Settings page of the tracker.</p>
       </td>
     </tr>
   </table>
 </body>
 </html>`;
 
-const heading = (text) => `<h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;color:#0f172a">${esc(text)}</h1>`;
-const para = (html) => `<p style="margin:0 0 16px;color:#334155">${html}</p>`;
-const eyebrow = (text) => `<p style="margin:0 0 8px;font-size:12px;font-weight:600;color:#0891b2;text-transform:uppercase;letter-spacing:.06em">${esc(text)}</p>`;
+const heading = (text) => `<h1 style="margin:0 0 10px;font-size:24px;line-height:1.25;font-weight:700;color:${C.text}">${esc(text)}</h1>`;
+const para = (html) => `<p style="margin:0 0 20px;color:${C.body}">${html}</p>`;
+const eyebrow = (text) =>
+  `<p style="margin:0 0 10px;font-size:12px;font-weight:700;color:${C.accent};text-transform:uppercase;letter-spacing:.08em">${esc(text)}</p>`;
+/** The smaller, quieter second line of a list item. */
+const sub = (text) => `<span style="color:${C.muted};font-size:14px">${text}</span>`;
 
 /** "opened today" reads better than "open for 0 days". */
 const openFor = (days) => (days === 0 ? 'opened today' : `open for ${plural(days, 'day')}`);
 
+const topicLine = (t) => `<strong>${esc(t.title)}</strong><br />${sub(esc(t.moduleTitle))}`;
+const blockerLine = (b) => `<strong>${esc(b.title)}</strong><br />${sub(esc([openFor(b.daysOpen), b.topicTitle].filter(Boolean).join(' · ')))}`;
+
 const statsGrid = (items) => `
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:0 0 20px">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:0 0 24px">
     <tr>
       ${items
         .map(
           ([label, value]) => `<td width="${Math.floor(100 / items.length)}%" style="padding:4px;vertical-align:top">
-            <div style="background-color:#f1f5f9;border-radius:8px;padding:12px 8px;text-align:center">
-              <div style="font-size:20px;font-weight:700;color:#0f172a">${esc(value)}</div>
-              <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.04em">${esc(label)}</div>
+            <div style="background-color:${C.tile};border:1px solid ${C.line};border-radius:10px;padding:14px 6px;text-align:center">
+              <div style="font-size:22px;font-weight:700;line-height:1.2;color:${C.text}">${esc(value)}</div>
+              <div style="font-size:11px;font-weight:600;color:${C.muted};text-transform:uppercase;letter-spacing:.04em">${esc(label)}</div>
             </div>
           </td>`,
         )
@@ -95,24 +126,36 @@ const statsGrid = (items) => `
     </tr>
   </table>`;
 
+/** A dark track with a bright fill, so an empty bar looks empty. */
 const progressBar = (percent) => `
-  <div style="height:8px;background-color:#e2e8f0;border-radius:999px;overflow:hidden;margin:0 0 20px">
-    <div style="height:8px;width:${Math.max(0, Math.min(100, percent))}%;background-color:#10b981;border-radius:999px"></div>
-  </div>`;
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px">
+    <tr>
+      <td style="vertical-align:middle">
+        <div style="height:10px;background-color:${C.line};border-radius:999px;overflow:hidden">
+          <div style="height:10px;width:${Math.max(0, Math.min(100, percent))}%;background-color:${C.accent};border-radius:999px"></div>
+        </div>
+      </td>
+      <td width="56" align="right" style="vertical-align:middle;padding-left:12px">
+        <span style="font-size:15px;font-weight:700;color:${C.text};white-space:nowrap">${Math.round(percent)}%</span>
+      </td>
+    </tr>
+  </table>`;
 
 const section = (title, items, emptyText) => `
-  <h2 style="margin:0 0 10px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.06em">${esc(title)}</h2>
+  <h2 style="margin:0 0 12px;font-size:12px;font-weight:700;color:${C.muted};text-transform:uppercase;letter-spacing:.08em">${esc(title)}</h2>
   ${
     items.length
-      ? `<ul style="margin:0 0 24px;padding-left:20px;color:#334155">${items.map((item) => `<li style="margin:0 0 6px">${item}</li>`).join('')}</ul>`
-      : `<p style="margin:0 0 24px;color:#94a3b8">${esc(emptyText)}</p>`
+      ? `<ul style="margin:0 0 24px;padding-left:20px;color:${C.accent}">${items
+          .map((item) => `<li style="margin:0 0 10px"><span style="color:${C.text}">${item}</span></li>`)
+          .join('')}</ul>`
+      : `<p style="margin:0 0 24px;color:${C.muted}">${esc(emptyText)}</p>`
   }`;
 
 const button = (url, label) => `
   <table role="presentation" cellspacing="0" cellpadding="0" style="margin:4px 0 8px">
     <tr>
-      <td style="background-color:#0891b2;border-radius:8px">
-        <a href="${esc(url)}" style="display:inline-block;padding:12px 22px;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px">${esc(label)}</a>
+      <td style="background-color:${C.accent};border-radius:10px">
+        <a href="${esc(url)}" style="display:inline-block;padding:13px 24px;color:${C.onAccent};text-decoration:none;font-weight:700;font-size:16px">${esc(label)}</a>
       </td>
     </tr>
   </table>`;
@@ -125,7 +168,7 @@ export async function sendTestEmail(to) {
     eyebrow('Test email') +
       heading('It works!') +
       para('Your mail settings are correct. Daily reminders and weekly summaries will arrive at this address.') +
-      para(`<span style="color:#94a3b8;font-size:12px">Sent ${esc(new Date().toLocaleString('en-US'))}</span>`),
+      para(sub(`Sent ${esc(new Date().toLocaleString('en-US'))}`)),
   );
   const text = 'OpsTrail: test email\n\nYour mail settings are correct. Daily reminders and weekly summaries will arrive at this address.';
   return deliver(to, subject, html, text);
@@ -154,20 +197,8 @@ export async function sendDailyReminderEmail(to, stats) {
         ['Today', formatMinutes(today.minutes)],
         ['Streak', plural(streak.current, 'day')],
       ]) +
-      section(
-        'Up next',
-        stats.upNext.map((t) => `<strong>${esc(t.title)}</strong><br /><span style="color:#64748b;font-size:13px">${esc(t.moduleTitle)}</span>`),
-        'Nothing left in the roadmap — add a new topic to keep going.',
-      ) +
-      section(
-        'Open blockers',
-        blockers.recent.map(
-          (b) => `<strong>${esc(b.title)}</strong><br /><span style="color:#64748b;font-size:13px">${openFor(b.daysOpen)}${
-            b.topicTitle ? ` · ${esc(b.topicTitle)}` : ''
-          }</span>`,
-        ),
-        'No blockers right now.',
-      ) +
+      section('Up next', stats.upNext.map(topicLine), 'Nothing left in the roadmap — add a new topic to keep going.') +
+      section('Open blockers', blockers.recent.map(blockerLine), 'No blockers right now.') +
       button(config.appUrl, 'Open the tracker'),
   );
 
@@ -214,21 +245,9 @@ export async function sendWeeklySummaryEmail(to, stats) {
         ['Topics done', String(completed.length)],
         ['Open blockers', String(blockers.open)],
       ]) +
-      section(
-        'Completed this week',
-        completed.map((t) => `<strong>${esc(t.title)}</strong><br /><span style="color:#64748b;font-size:13px">${esc(t.moduleTitle)}</span>`),
-        'No topics were completed this week.',
-      ) +
-      section(
-        'Focus for next week',
-        stats.upNext.map((t) => `<strong>${esc(t.title)}</strong><br /><span style="color:#64748b;font-size:13px">${esc(t.moduleTitle)}</span>`),
-        'Nothing left in the roadmap.',
-      ) +
-      section(
-        'Open blockers',
-        blockers.recent.map((b) => `<strong>${esc(b.title)}</strong><br /><span style="color:#64748b;font-size:13px">${openFor(b.daysOpen)}</span>`),
-        'No blockers right now.',
-      ) +
+      section('Completed this week', completed.map(topicLine), 'No topics were completed this week.') +
+      section('Focus for next week', stats.upNext.map(topicLine), 'Nothing left in the roadmap.') +
+      section('Open blockers', blockers.recent.map(blockerLine), 'No blockers right now.') +
       button(config.appUrl, 'Review my progress'),
   );
 
