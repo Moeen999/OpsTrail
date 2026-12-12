@@ -128,7 +128,7 @@ export default function Layout() {
         </div>
       </aside>
 
-      <div className="relative lg:pl-64">
+      <div className="relative flex min-h-screen flex-col lg:pl-64">
         <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/85 backdrop-blur-sm">
           <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
             <h1 className="text-base font-semibold sm:text-lg">{current.label}</h1>
@@ -151,9 +151,21 @@ export default function Layout() {
           </div>
         )}
 
-        <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
           <Outlet />
         </main>
+
+        <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+          Built with 💖 by{' '}
+          <NavLink
+            to="https://github.com/Moeen999"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-cyan-300/90 transition hover:text-cyan-200"
+          >
+            Moeen
+          </NavLink>
+        </footer>
       </div>
     </div>
   );

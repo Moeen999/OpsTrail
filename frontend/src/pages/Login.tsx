@@ -97,7 +97,6 @@ export default function Login() {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-slate-600">Free for you and your study group. Each account keeps its own roadmap.</p>
       </aside>
 
       {/* Form */}
