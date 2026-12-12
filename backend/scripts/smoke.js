@@ -338,18 +338,44 @@ try {
   check('an empty reminder address means the account email', r.data?.recipient === 'grace@example.com');
 
   const toGrace = () => sent.filter((mail) => String(mail.to).includes('grace@example.com')).length;
-  let run = await checkReminders({ matchMinutes: true });
+  let run = await checkReminders({ exact: true });
   check('the per-minute check leaves a reminder for a later time alone', run.daily === 0 && run.weekly === 0 && sent.length === 0);
-  run = await checkReminders({ catchUp: true });
-  check(
-    'a once-a-day run sends the daily reminder whatever time was chosen',
-    run.daily === 1 && run.weekly === 0 && toGrace() === 1,
-  );
-  run = await checkReminders({ catchUp: true });
-  check('a second run that day sends nothing twice', run.daily === 0 && run.weekly === 0 && toGrace() === 1);
-  await saveReminder(tokenB, { weeklyDay: weekdayHere });
-  run = await checkReminders({ catchUp: true });
-  check('the weekly summary follows once its day of the week has come', run.weekly === 1 && toGrace() === 2);
+  run = await checkReminders();
+  check('a scheduled check leaves a reminder for a later time alone too', run.daily === 0 && run.weekly === 0 && sent.length === 0);
+
+  // The current minute: a time that has already passed today.
+  const timeIn = (zone, date) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
+  const pastMinute = timeIn(graceZone, new Date());
+  await saveReminder(tokenB, { dailyTime: pastMinute });
+  run = await checkReminders();
+  check('a scheduled check sends the daily reminder once its time has passed', run.daily === 1 && run.weekly === 0 && toGrace() === 1);
+  run = await checkReminders();
+  check('a second run sends nothing twice', run.daily === 0 && run.weekly === 0 && toGrace() === 1);
+
+  // The check the app itself runs on every refresh of the dashboard.
+  const { sendDueReminders, sendDailyReminder } = await import('../src/services/scheduler.js');
+  const { Settings: SettingsModel } = await import('../src/models/Settings.js');
+  const { todayKey: todayKeyIn } = await import('../src/lib/dates.js');
+  const graceId = (await B('GET', '/auth/me')).data?.id;
+  const adaMe = (await api('GET', '/auth/me', undefined, adaAgain)).data;
+  await saveReminder(adaAgain, { dailyEnabled: true, dailyTime: timeIn(adaMe?.timezone || 'UTC', new Date()) });
+  const adaSent = () => sent.filter((mail) => String(mail.to).includes('ada2@example.com')).length;
+  run = await sendDueReminders(adaMe?.id, { timezone: adaMe?.timezone || 'UTC' });
+  check("the app's own check sends a reminder that is due", run.daily === 1 && adaSent() === 1);
+  run = await sendDueReminders(adaMe?.id, { timezone: adaMe?.timezone || 'UTC' });
+  check('and not a second one', run.daily === 0 && adaSent() === 1);
+
+  // Checks arriving at the same moment (another tab, a scheduled job) must not double up.
+  await SettingsModel.updateOne({ owner: graceId }, { $set: { lastDailyReminder: '' } });
+  const graceSettings = await SettingsModel.findOne({ owner: graceId }).lean();
+  const sendOptions = { timezone: graceZone, todayKey: todayKeyIn(graceZone) };
+  const racing = await Promise.all([1, 2, 3].map(() => sendDailyReminder({ ...graceSettings, reminder: { ...graceSettings.reminder, email: 'grace@example.com' } }, sendOptions)));
+  check('checks racing at the same moment send one email, not three', racing.filter((one) => one.sent).length === 1 && toGrace() === 2);
+
+  await saveReminder(tokenB, { weeklyDay: weekdayHere, weeklyTime: pastMinute });
+  run = await checkReminders();
+  check('the weekly summary follows once its day of the week has come', run.weekly === 1 && toGrace() === 3);
   const ioRes = await fetch(`${BASE}/socket.io/?EIO=4&transport=polling`);
   check('real-time endpoint answers the handshake', ioRes.status === 200 && (await ioRes.text()).startsWith('0{'));
 
