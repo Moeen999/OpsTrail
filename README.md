@@ -23,7 +23,7 @@ It is made for a study group. Everyone creates their own account and keeps their
 │       ├── hooks/            data queries and actions (mutations)
 │       └── lib/              API client, sign-in state, formatters, real-time socket
 └── backend/                  Express + Mongoose API
-    ├── vercel.json           the daily reminders job
+    ├── vercel.json           the reminder checks (four an hour)
     ├── src/
     │   ├── index.js          entry point on Vercel (the whole API as one function)
     │   ├── standalone.js     entry point on your own machine (socket, reminder timer)
@@ -104,7 +104,7 @@ Reminders are off until a mail server is configured.
 
 1. Copy `backend/.env.example` to `backend/.env` and fill in: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
 2. For **Gmail**: turn on 2-Step Verification, then create an **App Password** (Google Account → Security → 2-Step Verification → App passwords) and use that as `SMTP_PASS`. Your normal password will not work.
-3. Restart the backend. **Settings** now shows "Email is ready" — press **Send test email**.
+3. Restart the backend. Press **Send daily reminder now** in **Settings** to confirm that email arrives.
 4. Choose where reminders go and when. Each person sets this for their own account in **Settings → Email reminders**; the address defaults to the account's email.
 
 What gets sent:
@@ -115,7 +115,7 @@ What gets sent:
 When they are sent:
 
 - **On your own machine** the backend checks every minute, so each one goes out at the exact time that was chosen.
-- **On Vercel** they are checked once a day (see below). At that hour the daily reminder goes to everyone who has not met their goal yet, and the weekly summary goes out once its day of the week has come.
+- **On Vercel** two things run: the app itself checks every time an open tab refreshes its numbers (about every 30 seconds), and `backend/vercel.json` schedules a check four times an hour. See below for what that means for the timing.
 
 To see what the emails look like **without sending anything** (needs at least one account):
 
@@ -170,7 +170,7 @@ Never commit `.env` — both are already in `.gitignore`.
 | backend  | `npm run email:preview`  | Render the reminder emails to files, without sending     |
 | frontend | `npm run dev` / `build`  | Frontend only                                            |
 
-`npm run smoke` starts the real server on port 5057 with a temporary database (`opstrail-smoke`), exercises every endpoint — accounts, the isolation between two accounts, deleting an account, reminders — and drops that database afterwards (82 checks). It never touches your own data and sends no real email.
+`npm run smoke` starts the real server on port 5057 with a temporary database (`opstrail-smoke`), exercises every endpoint — accounts, the isolation between two accounts, deleting an account, reminders — and drops that database afterwards (86 checks). It never touches your own data and sends no real email.
 
 ## API
 
@@ -250,7 +250,10 @@ Put the frontend's URL into `CLIENT_ORIGIN` and `APP_URL` of the backend project
 
 ### What is different on Vercel
 
-- **Reminders run once a day.** Vercel's free (Hobby) plan refuses jobs that run more often — a more frequent schedule fails the deployment. The hour is set in `backend/vercel.json` (`"schedule": "0 14 * * *"` → 14:00 UTC, and Vercel may start it up to 59 minutes late). Change it to an hour that suits your group.
+- **Reminders can be a few minutes late while nobody has the app open.** Vercel's free (Hobby) plan lets each scheduled job run once a day, started at any minute of its hour. `backend/vercel.json` therefore registers 96 jobs (four per hour), and every run sends whatever has come due. With the app open the reminder is on the minute; with it closed it usually arrives within about 15 minutes, and in rare cases up to an hour late.
+
+  To make it exact in every case, let any free online scheduler (for example cron-job.org) request `https://<your-backend>.vercel.app/api/cron/reminders` once a minute with the header `Authorization: Bearer <CRON_SECRET>`. The endpoint is ready for that.
+
 - **No live connection.** Pages refresh themselves every 30 seconds instead of being pushed to.
 - **Cold starts.** The first request after a quiet moment takes a little longer.
 

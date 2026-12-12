@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Mail, Send, TriangleAlert } from 'lucide-react';
+import { Check, Mail, TriangleAlert } from 'lucide-react';
 import { Button, Card, Field, Input, QueryView, Select, Skeleton, Toggle, optionClass } from '../components/ui';
 import { useSaveSettings, useSendEmail } from '../hooks/actions';
 import { useEmailStatus, useSettings } from '../hooks/queries';
@@ -11,7 +11,7 @@ const SMTP_EXAMPLE = `SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=you@gmail.com
 SMTP_PASS=your-app-password
-EMAIL_FROM="DevOps Tracker" <you@gmail.com>`;
+EMAIL_FROM="OpsTrail" <you@gmail.com>`;
 
 export default function SettingsPage() {
   const settingsQuery = useSettings();
@@ -56,7 +56,7 @@ function SettingsForm({ saved }: { saved: Settings }) {
     });
   };
 
-  const sendNow = (kind: 'test' | 'daily' | 'weekly', label: string) =>
+  const sendNow = (kind: 'daily' | 'weekly', label: string) =>
     send.mutate(kind, {
       onSuccess: (result) => toast(`${label} sent${result.to ? ` to ${result.to}` : ''}`, 'info'),
     });
@@ -90,15 +90,7 @@ function SettingsForm({ saved }: { saved: Settings }) {
           </span>
         }
       >
-        {configured ? (
-          <div className="mb-5 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-100">
-            <Check className="mt-0.5 size-4 shrink-0 text-emerald-300" />
-            <span>
-              Email is ready. Messages go out through <span className="font-mono">{email?.host}:{email?.port}</span>
-              {email?.from ? ` from ${email.from}` : ''}.
-            </span>
-          </div>
-        ) : (
+        {!configured && (
           <div className="mb-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
             <p className="flex items-center gap-2 font-medium">
               <TriangleAlert className="size-4 shrink-0 text-amber-300" />
@@ -168,17 +160,13 @@ function SettingsForm({ saved }: { saved: Settings }) {
           </div>
 
           <p className="text-xs leading-5 text-slate-500 sm:col-span-2">
-            Times are in your time zone. On serverless hosting such as Vercel, reminders are checked once a day, so they
-            arrive at that hour instead of the exact time you pick.
+            Times are in your time zone. Reminders go out by themselves at the time you pick. While nobody has the app
+            open, Vercel's free plan can send them a few minutes late.
           </p>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-5">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" size="sm" disabled={!configured || send.isPending} onClick={() => sendNow('test', 'Test email')}>
-              <Send className="size-3.5" />
-              Send test email
-            </Button>
             <Button type="button" variant="secondary" size="sm" disabled={!configured || send.isPending} onClick={() => sendNow('daily', 'Daily reminder')}>
               Send daily reminder now
             </Button>

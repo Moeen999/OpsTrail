@@ -6,19 +6,19 @@ import { checkReminders } from '../services/scheduler.js';
 const router = Router();
 
 /**
- * Called by scheduled jobs on hosting platforms (Vercel Cron, see vercel.json):
+ * Called by scheduled jobs (Vercel Cron, see vercel.json) and by anything
+ * else that knows the secret:
  *   GET /api/cron/reminders   with "Authorization: Bearer <CRON_SECRET>"
  *
- * Vercel's free plan runs it once a day, so this sends everything that is
- * still owed — the daily reminder of anyone who has not met their goal yet,
- * and the weekly summary once its day of the week has come — rather than
- * waiting for an exact time.
+ * Every run sends the reminders whose time has come and that have not gone
+ * out yet. It does not matter how often the host calls it, nor that Vercel's
+ * free plan starts each run at an unpredictable minute of its quarter-hour.
  */
 router.get(
   '/reminders',
   requireCronSecret,
   asyncHandler(async (_req, res) => {
-    res.json(await checkReminders({ catchUp: true }));
+    res.json(await checkReminders());
   }),
 );
 
