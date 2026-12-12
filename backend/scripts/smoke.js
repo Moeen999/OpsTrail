@@ -63,7 +63,7 @@ tomorrow.setDate(tomorrow.getDate() + 1);
 const keyIn = (zone) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
-const child = spawn(process.execPath, ['src/server.js'], {
+const child = spawn(process.execPath, ['src/standalone.js'], {
   cwd: backendRoot,
   env: {
     ...process.env,

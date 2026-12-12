@@ -16,15 +16,17 @@ It is made for a study group. Everyone creates their own account and keeps their
 ```
 .
 ├── frontend/                 React + TypeScript + Tailwind
+│   ├── vercel.json           lets client-side routes survive a refresh on Vercel
 │   └── src/
 │       ├── components/       layout, session timer, charts, dialogs, UI building blocks
 │       ├── pages/            Dashboard, Roadmap, Blockers, Activity, Settings, Profile, Login
 │       ├── hooks/            data queries and actions (mutations)
 │       └── lib/              API client, sign-in state, formatters, real-time socket
 └── backend/                  Express + Mongoose API
-    ├── api/index.js          serverless entry for Vercel
-    ├── vercel.json           routing and the daily reminders job
+    ├── vercel.json           the daily reminders job
     ├── src/
+    │   ├── index.js          entry point on Vercel (the whole API as one function)
+    │   ├── standalone.js     entry point on your own machine (socket, reminder timer)
     │   ├── models/           User, Module, Topic, Blocker, Session, Settings
     │   ├── routes/           auth, cron and the REST endpoints
     │   ├── seed/             the default roadmap, copied into each new account
@@ -225,7 +227,7 @@ Put the project in a Git repository on GitHub, GitLab or Bitbucket. Do **not** p
 
 ### 3. Backend project
 
-**Add New… → Project** → import the repository → set **Root Directory** to `backend`. Add these environment variables:
+**Add New… → Project** → import the repository → set **Root Directory** to `backend`. Vercel recognises it as an **Express** app by itself — keep the framework it suggests. Add these environment variables:
 
 | Variable         | Value                                                                   |
 | ---------------- | ----------------------------------------------------------------------- |
@@ -240,7 +242,7 @@ Deploy. Open `https://<your-backend>.vercel.app/api/health`: `"database": "up"` 
 
 ### 4. Frontend project
 
-Import the same repository again → **Root Directory** `frontend` → add the environment variable `VITE_API_URL=https://<your-backend>.vercel.app/api` → deploy. It is read at build time, so it has to be there before the first deploy (or redeploy after adding it).
+Import the same repository again (recognised as a **Vite** app) → **Root Directory** `frontend` → add the environment variable `VITE_API_URL=https://<your-backend>.vercel.app/api` → deploy. It is read at build time, so it has to be there before the first deploy (or redeploy after adding it).
 
 ### 5. Connect them
 
@@ -252,7 +254,7 @@ Put the frontend's URL into `CLIENT_ORIGIN` and `APP_URL` of the backend project
 - **No live connection.** Pages refresh themselves every 30 seconds instead of being pushed to.
 - **Cold starts.** The first request after a quiet moment takes a little longer.
 
-If something does not work: `database: "down"` on `/api/health` → check `MONGODB_URI`. A blocked request in the browser → `CLIENT_ORIGIN` does not match the frontend's address. Requests to a wrong address → `VITE_API_URL` was missing when the frontend was built.
+If something does not work: `database: "down"` on `/api/health` → check `MONGODB_URI`. A blocked request in the browser → `CLIENT_ORIGIN` does not match the frontend's address. Requests to a wrong address → `VITE_API_URL` was missing when the frontend was built. A 404 when refreshing a page → the rewrite in `frontend/vercel.json` is missing.
 
 ## Things to know
 

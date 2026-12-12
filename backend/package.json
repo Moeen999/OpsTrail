@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "description": "Express + Mongoose API for the DevOps progress tracker",
-  "main": "src/server.js",
+  "main": "src/standalone.js",
   "scripts": {
-    "dev": "node --watch src/server.js",
-    "start": "node src/server.js",
+    "dev": "node --watch src/standalone.js",
+    "start": "node src/standalone.js",
     "smoke": "node scripts/smoke.js",
     "email:preview": "node scripts/preview-email.js"
   },

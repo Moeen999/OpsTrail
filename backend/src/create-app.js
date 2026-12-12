@@ -34,11 +34,14 @@ const requireDB = (req, res, next) =>
     .catch(() => res.status(503).json({ message: 'Database is not connected. Is MongoDB running?' }));
 
 /**
+ * Puts the whole API on an Express app: middleware, the routes and the error
+ * handler.
+ *
+ * @param {import('express').Express} app
  * @param {{ realtime?: boolean }} [options]  `realtime` is false on serverless
  *   hosts, where there is no long-lived process to hold a socket connection.
  */
-export function createApp({ realtime = true } = {}) {
-  const app = express();
+export function mountApi(app, { realtime = true } = {}) {
   app.disable('x-powered-by');
   // Trust the first proxy so req.ip is the real client behind a host's proxy
   app.set('trust proxy', 1);
@@ -124,3 +127,6 @@ export function createApp({ realtime = true } = {}) {
 
   return app;
 }
+
+/** A ready-made app, used by the standalone server in standalone.js. */
+export const createApp = (options) => mountApi(express(), options);

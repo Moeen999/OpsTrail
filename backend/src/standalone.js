@@ -3,13 +3,14 @@ import mongoose from 'mongoose';
 import { Server } from 'socket.io';
 import { config } from './config/env.js';
 import { ensureConnected } from './db/mongodb.js';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 import { onChange } from './lib/events.js';
 import { verifyToken } from './lib/tokens.js';
 import { startScheduler, stopScheduler } from './services/scheduler.js';
 
-// Entry point for long-running servers (local dev, a VM, a container).
-// On Vercel the serverless entry in api/index.js is used instead.
+// Entry point for long-running servers (local dev, a VM, a container): the
+// real-time socket and the once-a-minute reminder check live here.
+// On Vercel the serverless entry in src/index.js is used instead.
 
 const server = http.createServer(createApp({ realtime: true }));
 
