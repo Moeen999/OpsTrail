@@ -27,11 +27,14 @@ const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const isAllowedOrigin = (origin) =>
   !origin || config.clientOrigins.includes(origin) || LOCAL_ORIGIN.test(origin);
 
-// Every data route needs the database (connecting on demand for serverless).
+// Every route below the health check needs the database. Connecting here, on
+// demand, is what makes the first request to a fresh server (for example a
+// serverless instance that has just woken up) wait for the connection instead
+// of running without one.
 const requireDB = (req, res, next) =>
   ensureConnected()
     .then(() => next())
-    .catch(() => res.status(503).json({ message: 'Database is not connected. Is MongoDB running?' }));
+    .catch(() => res.status(503).json({ message: 'The database cannot be reached right now. Please try again in a moment.' }));
 
 /**
  * Puts the whole API on an Express app: middleware, the routes and the error
@@ -88,12 +91,13 @@ export function mountApi(app, { realtime = true } = {}) {
   });
 
   const api = Router();
+  api.use(requireDB);
   // Public: creating an account and signing in (protected routes inside check the token themselves)
   api.use('/auth', authRouter);
   // Scheduled jobs authenticate with CRON_SECRET
   api.use('/cron', cronRouter);
   // Everything below belongs to one signed-in account
-  api.use(requireDB, requireAuth);
+  api.use(requireAuth);
   api.use('/modules', modulesRouter);
   api.use('/topics', topicsRouter);
   api.use('/blockers', blockersRouter);

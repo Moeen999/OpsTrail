@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Clock, ListChecks, Mail } from 'lucide-react';
 import { BrandMark, Wordmark } from '../components/BrandMark';
-import { Button, Card, Field, Input, cx } from '../components/ui';
+import { Button, Card, Field, Input, PasswordInput, cx } from '../components/ui';
 import { ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
@@ -157,8 +157,7 @@ export default function Login() {
                 />
               </Field>
               <Field label="Password" hint={mode === 'signup' ? 'At least 8 characters.' : undefined}>
-                <Input
-                  type="password"
+                <PasswordInput
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="••••••••"

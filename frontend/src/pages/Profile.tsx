@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarClock, KeyRound, LogOut, Trash2, User } from 'lucide-react';
 import { useConfirm } from '../components/ConfirmDialog';
-import { Button, Card, Field, Input } from '../components/ui';
+import { Button, Card, Field, Input, PasswordInput } from '../components/ui';
 import { useChangePassword, useDeleteAccount, useUpdateProfile } from '../hooks/actions';
 import { deviceTimeZone, useAuth } from '../lib/auth';
 import { dateKeyOf, formatDateKey } from '../lib/format';
@@ -125,8 +125,7 @@ function ProfileForm({ user }: { user: Account }) {
             hint="Only needed if you change your email."
             className="sm:col-span-2"
           >
-            <Input
-              type="password"
+            <PasswordInput
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               autoComplete="current-password"
@@ -161,13 +160,13 @@ function ProfileForm({ user }: { user: Account }) {
       <Card title={<span className="flex items-center gap-2"><KeyRound className="size-4 text-cyan-300" />Password</span>}>
         <form onSubmit={savePassword} className="grid gap-4 sm:grid-cols-3">
           <Field label="Current password">
-            <Input type="password" value={current} onChange={(event) => setCurrent(event.target.value)} autoComplete="current-password" required />
+            <PasswordInput value={current} onChange={(event) => setCurrent(event.target.value)} autoComplete="current-password" required />
           </Field>
           <Field label="New password" hint="At least 8 characters.">
-            <Input type="password" value={next} onChange={(event) => setNext(event.target.value)} autoComplete="new-password" minLength={8} required />
+            <PasswordInput value={next} onChange={(event) => setNext(event.target.value)} autoComplete="new-password" minLength={8} required />
           </Field>
           <Field label="Confirm new password">
-            <Input type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" minLength={8} required />
+            <PasswordInput value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" minLength={8} required />
           </Field>
           <div className="sm:col-span-3">
             <Button type="submit" disabled={changePassword.isPending}>
