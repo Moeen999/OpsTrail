@@ -7,5 +7,10 @@
 // the cron in vercel.json calling /api/cron/reminders.
 import express from 'express';
 import { mountApi } from './create-app.js';
+import { ensureConnected } from './db/mongodb.js';
+
+// Start opening the database connection as soon as the instance wakes up, so
+// the first request does not have to wait for all of it.
+ensureConnected().catch(() => {});
 
 export default mountApi(express(), { realtime: false });

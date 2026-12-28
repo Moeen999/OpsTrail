@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { Eye, EyeOff, TriangleAlert } from 'lucide-react';
 import { Button, Modal } from './ui';
 
 export interface ConfirmOptions {
@@ -70,6 +70,7 @@ function ConfirmDialog({
   const { options } = pending;
   const [typed, setTyped] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
   const typedOk = !options.requireText || typed.trim() === options.requireText;
   const passwordOk = !options.password || password.length > 0;
@@ -109,15 +110,26 @@ function ConfirmDialog({
         {options.password && (
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-slate-400">Your password</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="••••••••"
-              autoComplete="current-password"
-              autoFocus={!options.requireText}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-400/25"
-            />
+            <span className="relative block">
+              <input
+                type={passwordVisible ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                autoFocus={!options.requireText}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 pr-11 text-sm text-slate-100 placeholder:text-slate-500 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-400/25"
+              />
+              <button
+                type="button"
+                aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                title={passwordVisible ? 'Hide password' : 'Show password'}
+                onClick={() => setPasswordVisible((value) => !value)}
+                className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+              >
+                {passwordVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </span>
           </label>
         )}
 

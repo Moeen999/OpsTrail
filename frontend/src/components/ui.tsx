@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -8,7 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { ServerCrash, X } from 'lucide-react';
+import { Eye, EyeOff, ServerCrash, X } from 'lucide-react';
 
 export const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -203,6 +204,24 @@ const optionClass = 'bg-slate-900 text-slate-100';
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(fieldClass, className)} />;
+}
+
+/** A password field with an eye button, for when someone wants to see what they typed. */
+export function PasswordInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <span className="relative block">
+      <Input {...props} type={visible ? 'text' : 'password'} className={cx('pr-11', className)} />
+      <IconButton
+        label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        onClick={() => setVisible((value) => !value)}
+        className="absolute top-1/2 right-1.5 -translate-y-1/2"
+      >
+        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </IconButton>
+    </span>
+  );
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
